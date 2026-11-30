@@ -2,24 +2,509 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#f6f4ef">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Star Points">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Star Points</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⭐</text></svg>">
+<meta name="robots" content="noindex, nofollow">
 <link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
 <style>
-  html,body{margin:0;height:100%;background:#f6f4ef;overflow:hidden}
-  iframe{position:fixed;inset:0;width:100%;height:100%;border:0}
-  #wait{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font:16px -apple-system,Segoe UI,Roboto,sans-serif;color:#6b6b70}
+:root{--bg:#f6f4ef;--card:#fff;--ink:#1d1d1f;--mute:#6b6b70;--line:#e7e3da;--yes:#15803d;--yesbg:#dcfce7;--no:#b91c1c;--nobg:#fee2e2;--gold:#b7791f;--goldbg:#fef3c7;--kid:#2563eb}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+input{font:inherit}
+.wrap{max-width:560px;margin:0 auto;padding:12px 12px 96px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+h2{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin:18px 4px 8px;font-weight:600}
+.mute{color:var(--mute)} .small{font-size:13px}
+.hidden{display:none!important}
+/* login */
+#login{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+#login .card{width:100%;max-width:360px;text-align:center;padding:28px 22px}
+.logo{font-size:44px;line-height:1}
+#login h1{font-size:22px;margin:10px 0 4px}
+#login input{width:100%;padding:14px;border:1px solid var(--line);border-radius:12px;font-size:18px;text-align:center;letter-spacing:.08em;margin:18px 0 10px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:12px 16px;border-radius:12px;background:var(--ink);color:#fff;font-weight:600}
+.btn.full{width:100%} .btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.err{color:var(--no);font-size:14px;min-height:20px}
+/* top */
+.top{display:flex;justify-content:space-between;align-items:center;margin:4px 4px 10px}
+.top b{font-size:17px}
+.kids{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.kidbtn{background:#fff;border:2px solid var(--line);border-radius:14px;padding:10px 12px;text-align:left}
+.kidbtn .n{font-weight:700;font-size:16px}
+.kidbtn .b{font-size:13px;color:var(--mute)}
+.kidbtn.on{border-color:var(--kidc);box-shadow:0 0 0 3px color-mix(in srgb,var(--kidc) 15%,transparent)}
+.datebar{display:flex;align-items:center;justify-content:space-between;background:#fff;border:1px solid var(--line);border-radius:14px;padding:6px}
+.datebar button{width:44px;height:40px;border-radius:10px;font-size:20px}
+.datebar button:disabled{opacity:.25}
+.datebar .d{text-align:center;font-weight:600}
+.datebar .d small{display:block;font-weight:400;color:var(--mute);font-size:12px}
+/* score */
+.score{display:flex;gap:14px;align-items:center}
+.score .big{font-size:34px;font-weight:800;letter-spacing:-.02em}
+.score .big.neg{color:var(--no)}
+.bar{position:relative;height:10px;background:#efece5;border-radius:6px;margin:10px 0 6px;overflow:hidden}
+.bar i{position:absolute;left:0;top:0;bottom:0;border-radius:6px;background:var(--yes)}
+.bar i.low{background:#d97706}
+.bar s{position:absolute;left:70%;top:-2px;bottom:-2px;width:2px;background:var(--ink);opacity:.5}
+.chip{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;background:#efece5}
+.chip.star{background:var(--goldbg);color:var(--gold)} .chip.bad{background:var(--nobg);color:var(--no)} .chip.ok{background:var(--yesbg);color:var(--yes)}
+.toggle{display:flex;justify-content:space-between;align-items:center;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.sw{width:46px;height:28px;border-radius:14px;background:#d6d2c8;position:relative;transition:.2s}
+.sw:after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:.2s}
+.sw.on{background:var(--yes)} .sw.on:after{left:21px}
+/* items */
+.sec{padding:4px 14px}
+.row{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.row .l{flex:1;font-size:15px}
+.row.na .l{color:var(--mute);text-decoration:line-through}
+.ck{width:52px;height:40px;border-radius:10px;border:1.5px solid var(--line);font-weight:700;font-size:13px;color:var(--mute);background:#fff}
+.ck.y.on{background:var(--yes);border-color:var(--yes);color:#fff}
+.ck.n.on{background:var(--no);border-color:var(--no);color:#fff}
+.ck.x{width:34px;font-size:11px;font-weight:600}
+.ck.x.on{background:#6b6b70;border-color:#6b6b70;color:#fff}
+/* alerts */
+.pen{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.pen:last-child{border-bottom:0}
+.pen .l{flex:1} .pen .l small{display:block;color:var(--no);font-weight:600;font-size:12px}
+.step{display:flex;align-items:center;border:1.5px solid var(--line);border-radius:10px;overflow:hidden}
+.step button{width:40px;height:38px;font-size:20px;font-weight:600}
+.step span{min-width:28px;text-align:center;font-weight:700}
+.step.hot{border-color:var(--no)} .step.hot span{color:var(--no)}
+/* streak */
+.streak .dots{display:flex;gap:6px;margin:8px 0}
+.streak .dots i{flex:1;height:8px;border-radius:4px;background:#efece5}
+.streak .dots i.on{background:var(--gold)}
+.hold{background:var(--goldbg);border-radius:12px;padding:10px 12px;margin-top:8px;font-size:14px}
+/* history */
+.hrow{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.hrow:last-child{border-bottom:0}
+.hrow .dt{width:84px;font-weight:600;font-size:14px} .hrow .dt small{display:block;font-weight:400;color:var(--mute);font-size:12px}
+.hrow .p{flex:1} .hrow .v{font-weight:700;text-align:right;min-width:64px}
+.ev{font-size:13px;padding:6px 10px;border-radius:8px;margin:4px 0}
+.ev.earned{background:var(--goldbg);color:var(--gold)} .ev.banked{background:var(--yesbg);color:var(--yes)} .ev.lost{background:var(--nobg);color:var(--no)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.stats div{background:#faf8f3;border-radius:12px;padding:10px 4px}
+.stats b{display:block;font-size:20px}
+/* rewards */
+.ledger div{display:flex;justify-content:space-between;padding:6px 0}
+.ledger .tot{border-top:2px solid var(--ink);margin-top:4px;padding-top:10px;font-weight:800;font-size:18px}
+.form{display:grid;grid-template-columns:1fr 110px;gap:8px;margin-top:10px}
+.form input{padding:12px;border:1px solid var(--line);border-radius:10px;width:100%}
+.form .btn{grid-column:1/-1}
+/* rules */
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.05em}
+td.pts{text-align:right;font-weight:700;white-space:nowrap}
+.plus{color:var(--yes)} .minus{color:var(--no)}
+ol.rules{padding-left:20px} ol.rules li{margin:6px 0}
+/* nav */
+nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:center;padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+nav button{flex:1;max-width:140px;padding:8px 4px;border-radius:10px;font-size:12px;color:var(--mute);font-weight:600}
+nav button span{display:block;font-size:20px;line-height:1.2}
+nav button.on{color:var(--ink);background:#f1eee7}
+#toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:.25s;pointer-events:none;max-width:90%}
+#toast.show{opacity:1}
+.sync{font-size:12px;color:var(--mute)}
+@media print{
+  body{background:#fff} nav,.top,.kids,.noprint{display:none!important}
+  .card{border:0;padding:0} .wrap{padding:0}
+}
 </style>
 </head>
 <body>
-<div id="wait">⭐ Opening Star Points…</div>
-<iframe src="https://script.google.com/macros/s/AKfycbz8EsakfYMgMiZajPnOAS6r4FgY3WZoqbb74MQwfpddQ7Z3XIK0uVRq6lwZ6LBCMHvJ/exec"
-        allow="clipboard-write" onload="document.getElementById('wait').remove()"></iframe>
+
+<div id="login" class="hidden">
+  <div class="card">
+    <div class="logo">⭐</div>
+    <h1>Star Points</h1>
+    <p class="mute small">Parents only</p>
+    <input id="mobile" type="tel" inputmode="numeric" maxlength="14" placeholder="Mobile number" autocomplete="tel">
+    <div class="err" id="loginErr"></div>
+    <button class="btn full" id="loginBtn">Log in</button>
+  </div>
+</div>
+
+<div id="app" class="hidden">
+  <div class="wrap">
+    <div class="top"><div><b id="hello"></b><div class="sync" id="sync"></div></div><button class="btn ghost" id="logout" style="padding:8px 12px;font-size:13px">Log out</button></div>
+    <div class="kids" id="kids"></div>
+    <div id="view"></div>
+  </div>
+  <nav>
+    <button data-tab="day"><span>✅</span>Today</button>
+    <button data-tab="hist"><span>📈</span>History</button>
+    <button data-tab="rew"><span>🎁</span>Rewards</button>
+    <button data-tab="rules"><span>📋</span>Point table</button>
+  </nav>
+</div>
+<div id="toast"></div>
+
+<script>
+/* ================= RULES (one place) ================= */
+let KIDS = [];                        // names come from the server after login
+const API_URL = 'https://script.google.com/macros/s/AKfycbz8EsakfYMgMiZajPnOAS6r4FgY3WZoqbb74MQwfpddQ7Z3XIK0uVRq6lwZ6LBCMHvJ/exec';
+const YES = 100, NO = -300;            // done = +100, not done = −300 (3×)
+const STAR = 0.70;                     // star day = 70% of the day's maximum
+const RUN = 3;                         // 3 star days in a row …
+const BONUS = 0.5;                     // … earn 50% of those 3 days' points as a bonus
+const ITEMS = [
+  { id: 'bed',        sec: 'Morning',   label: 'Bed made — bedding folded, bed in shape' },
+  { id: 'room',       sec: 'Morning',   label: 'Room in good shape' },
+  { id: 'bf_time',    sec: 'Morning',   label: 'Breakfast on time' },
+  { id: 'bf_done',    sec: 'Morning',   label: 'Breakfast finished' },
+  { id: 'beh_am',     sec: 'Morning',   label: 'Good behaviour — morning' },
+  { id: 'bag',        sec: 'Afternoon', label: 'School bag unpacked, things in place', school: true },
+  { id: 'tiffin',     sec: 'Afternoon', label: 'Tiffin finished', school: true },
+  { id: 'lunch_time', sec: 'Afternoon', label: 'Lunch on time' },
+  { id: 'lunch_done', sec: 'Afternoon', label: 'Lunch finished' },
+  { id: 'beh_pm',     sec: 'Afternoon', label: 'Good behaviour — afternoon' },
+  { id: 'sports',     sec: 'Evening',   label: 'Went for sports (not skipped)' },
+  { id: 'dn_time',    sec: 'Evening',   label: 'Dinner on time' },
+  { id: 'dn_done',    sec: 'Evening',   label: 'Dinner finished' },
+  { id: 'beh_eve',    sec: 'Evening',   label: 'Good behaviour — evening' },
+  { id: 'sib',        sec: 'All day',   label: 'Respect for each other — no bad words' },
+  { id: 'parents',    sec: 'All day',   label: 'Respectful talk & attitude with parents' },
+  { id: 'honest',     sec: 'All day',   label: 'Honest — nothing hidden or misleading' }
+];
+const SECS = ['Morning', 'Afternoon', 'Evening', 'All day'];
+const PEN = [
+  { id: 'complaint', label: 'Complaint received (school / anyone)', pts: -1000 },
+  { id: 'tv',        label: 'TV / screen time exceeded',            pts: -500 },
+  { id: 'shout',     label: 'Shouting in the house',                pts: -500 }
+];
+
+/* ================= helpers ================= */
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const fmt = n => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(Math.round(n)).toLocaleString('en-IN');
+const num = n => Math.round(n).toLocaleString('en-IN');
+const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const parse = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const addDays = (s, n) => { const d = parse(s); d.setDate(d.getDate() + n); return ymd(d); };
+const today = () => ymd(new Date());
+const nice = s => parse(s).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
+const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2200); };
+
+/* ================= state ================= */
+const S = { token: localStorage.sp_token || '', name: localStorage.sp_name || '', days: {}, rewards: [], kid: localStorage.sp_kid || '', date: today(), tab: 'day', pending: 0 };
+const key = (date, kid) => date + '|' + kid;
+
+/* ================= backend ================= */
+const LIVE = !/^(localhost|127\.0\.0\.1|)$/.test(location.hostname);
+async function call(req) {
+  req.token = S.token;
+  if (!LIVE) return mock(req);
+  const r = await fetch(API_URL, { method: 'POST', body: JSON.stringify(req) });   // text/plain: no Google sign-in involved
+  if (!r.ok) throw new Error('Network error');
+  return r.json();
+}
+function applyOp(d, op) {             // identical to applyOp_ in Code.gs
+  d.m = d.m || {}; d.p = d.p || {};
+  if (op.type === 'mark') { if (op.value === 1 || op.value === -1 || op.value === 'na') d.m[op.item] = op.value; else delete d.m[op.item]; }
+  else if (op.type === 'pen') { d.p[op.key] = Math.max(0, (d.p[op.key] || 0) + (op.delta > 0 ? 1 : -1)); if (!d.p[op.key]) delete d.p[op.key]; }
+  else if (op.type === 'school') d.school = !!op.value;
+  return d;
+}
+/* local stand-in so the page can be tested off Google (data stays in this browser) */
+function mock(req) {
+  const db = JSON.parse(localStorage.sp_mock || '{"days":{},"rewards":[]}');
+  const save = () => localStorage.sp_mock = JSON.stringify(db);
+  if (req.action === 'login') { const m = String(req.mobile).replace(/\D/g, '').slice(-10); return m.length === 10 ? { ok: true, token: 'local-' + m, name: 'Test parent' } : { ok: false, error: 'This number is not registered.' }; }
+  if (!String(req.token).startsWith('local-')) return { ok: false, auth: true, error: 'Please log in again.' };
+  if (req.action === 'load') return { ok: true, days: Object.entries(db.days).map(([k, d]) => ({ date: k.split('|')[0], child: k.split('|')[1], d })), rewards: db.rewards, kids: [{ id: 'Child A', color: '#2563eb' }, { id: 'Child B', color: '#c026d3' }] };
+  if (req.action === 'day') { const k = key(req.date, req.child); db.days[k] = applyOp(db.days[k] || {}, req.op); save(); return { ok: true, date: req.date, child: req.child, d: db.days[k] }; }
+  if (req.action === 'redeem') { db.rewards.push({ id: 'R' + Date.now(), date: req.date, child: req.child, reward: req.reward, points: Math.round(req.points), by: 'Test parent' }); save(); return { ok: true, rewards: db.rewards }; }
+  if (req.action === 'unredeem') { db.rewards = db.rewards.filter(r => r.id !== req.id); save(); return { ok: true, rewards: db.rewards }; }
+  return { ok: true };
+}
+
+/* ================= scoring engine ================= */
+function isSchool(d, date) { return d && typeof d.school === 'boolean' ? d.school : parse(date).getDay() !== 0; }
+function dayCalc(date, kid) {
+  const d = S.days[key(date, kid)] || {};
+  const school = isSchool(d, date);
+  let max = 0, earned = 0, lost = 0, marked = 0, applicable = 0, pens = 0;
+  for (const it of ITEMS) {
+    if (it.school && !school) continue;
+    const v = (d.m || {})[it.id];
+    if (v === 'na') { marked++; continue; }
+    applicable++; max += YES;
+    if (v === 1) { earned += YES; marked++; } else if (v === -1) { lost += NO; marked++; }
+  }
+  let penPts = 0;
+  for (const p of PEN) { const n = (d.p || {})[p.id] || 0; pens += n; penPts += n * p.pts; }
+  const net = earned + lost + penPts;
+  const pct = max ? net / max : 0;
+  const tracked = marked > 0 || pens > 0;
+  return { date, school, max, net, pct, star: pct >= STAR, tracked, marked, applicable, earned, lost, penPts, d };
+}
+/* Walks every tracked day in order.
+   3 star days in a row → bonus (50% of those days' points) goes ON HOLD.
+   The next 3 tracked days must all be star days → bonus is LOCKED into the balance.
+   Any day below 70% while a bonus is on hold → that bonus is LOST and the run restarts.
+   Today is still in progress, so it only counts once it is over. Untracked days are skipped. */
+function ledger(kid) {
+  const dates = Object.keys(S.days).filter(k => k.endsWith('|' + kid)).map(k => k.split('|')[0]).sort();
+  const t = today();
+  let dayPts = 0, banked = 0, run = [], pending = null;
+  const events = {}, rows = [];
+  const ev = (date, e) => (events[date] = events[date] || []).push(e);
+  for (const date of dates) {
+    const c = dayCalc(date, kid);
+    if (!c.tracked) continue;
+    dayPts += c.net; rows.push(c);
+    if (date >= t) continue;
+    if (c.star) {
+      run.push(c);
+      if (pending && ++pending.checks === RUN) { banked += pending.amount; ev(date, { type: 'banked', amount: pending.amount }); pending = null; }
+      if (run.length === RUN) {
+        const amt = Math.max(0, Math.round(run.reduce((s, x) => s + x.net, 0) * BONUS / 10) * 10);
+        pending = { amount: amt, earnedOn: date, checks: 0 }; ev(date, { type: 'earned', amount: amt }); run = [];
+      }
+    } else {
+      if (pending) { ev(date, { type: 'lost', amount: pending.amount }); pending = null; }
+      run = [];
+    }
+  }
+  const redeemed = S.rewards.filter(r => r.child === kid).reduce((s, r) => s + Number(r.points), 0);
+  return { dayPts, banked, pending, run: run.length, events, rows, redeemed, balance: dayPts + banked - redeemed };
+}
+
+/* ================= views ================= */
+function render() {
+  $('#hello').textContent = 'Hi ' + S.name;
+  $('#sync').textContent = S.pending ? 'Saving…' : (LIVE ? 'Saved' : 'Test mode — data stays on this device');
+  const kc = KIDS.find(k => k.id === S.kid).color;
+  document.documentElement.style.setProperty('--kid', kc);
+  $('#kids').innerHTML = KIDS.map(k => {
+    const L = ledger(k.id);
+    return `<button class="kidbtn ${k.id === S.kid ? 'on' : ''}" style="--kidc:${k.color}" data-kid="${k.id}">
+      <div class="n" style="color:${k.color}">${k.id}</div><div class="b">${num(L.balance)} pts${L.pending ? ' · 🔒 ' + num(L.pending.amount) : ''}</div></button>`;
+  }).join('');
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === S.tab));
+  $('#view').innerHTML = ({ day: viewDay, hist: viewHist, rew: viewRew, rules: viewRules })[S.tab]();
+}
+
+function viewDay() {
+  const c = dayCalc(S.date, S.kid), L = ledger(S.kid), isToday = S.date === today();
+  const pct = Math.round(c.pct * 100);
+  const done = ITEMS.filter(it => !(it.school && !c.school) && (c.d.m || {})[it.id] !== undefined).length;
+  const shown = ITEMS.filter(it => !(it.school && !c.school)).length;
+  const status = !c.tracked ? '<span class="chip">Not marked yet</span>'
+    : isToday && done < shown ? '<span class="chip">In progress</span>'
+    : c.star ? '<span class="chip star">⭐ Star day</span>'
+    : '<span class="chip bad">Below 70%</span>';
+  let h = `<div class="datebar">
+      <button data-go="-1">‹</button>
+      <div class="d">${isToday ? 'Today' : nice(S.date)}<small>${isToday ? nice(S.date) : (S.date === addDays(today(), -1) ? 'Yesterday' : '&nbsp;')}</small></div>
+      <button data-go="1" ${isToday ? 'disabled' : ''}>›</button></div>
+    <div class="card" style="margin-top:12px">
+      <div class="score"><div class="big ${c.net < 0 ? 'neg' : ''}">${fmt(c.net)}</div>
+        <div><div>${status}</div><div class="small mute" style="margin-top:4px">${pct}% of ${num(c.max)} · ${done}/${shown} marked</div></div></div>
+      <div class="bar"><i class="${c.star ? '' : 'low'}" style="width:${Math.max(0, Math.min(100, pct))}%"></i><s></s></div>
+      <div class="small mute">Line = 70% needed for a star day</div>
+      <div class="toggle"><div><b>School day</b><div class="small mute">Off hides tiffin &amp; school bag</div></div>
+        <button class="sw ${c.school ? 'on' : ''}" data-school="${c.school ? 0 : 1}" aria-label="School day"></button></div>
+    </div>`;
+  for (const sec of SECS) {
+    const rows = ITEMS.filter(it => it.sec === sec && !(it.school && !c.school));
+    h += `<h2>${sec}</h2><div class="card sec">` + rows.map(it => {
+      const v = (c.d.m || {})[it.id];
+      return `<div class="row ${v === 'na' ? 'na' : ''}"><div class="l">${it.label}</div>
+        <button class="ck y ${v === 1 ? 'on' : ''}" data-item="${it.id}" data-v="1">✓ ${YES}</button>
+        <button class="ck n ${v === -1 ? 'on' : ''}" data-item="${it.id}" data-v="-1">✗ ${Math.abs(NO)}</button>
+        <button class="ck x ${v === 'na' ? 'on' : ''}" data-item="${it.id}" data-v="na" title="Not applicable today">N/A</button></div>`;
+    }).join('') + '</div>';
+  }
+  h += `<h2>Red alerts</h2><div class="card sec">` + PEN.map(p => {
+    const n = (c.d.p || {})[p.id] || 0;
+    return `<div class="pen"><div class="l">${p.label}<small>${fmt(p.pts)} each</small></div>
+      <div class="step ${n ? 'hot' : ''}"><button data-pen="${p.id}" data-d="-1" ${n ? '' : 'disabled'}>−</button><span>${n}</span><button data-pen="${p.id}" data-d="1">+</button></div></div>`;
+  }).join('') + '</div>';
+  h += streakCard(L, c, isToday);
+  return h;
+}
+
+function streakCard(L, c, isToday) {
+  let dots = '';
+  for (let i = 0; i < RUN; i++) dots += `<i class="${i < L.run ? 'on' : ''}"></i>`;
+  let msg = L.run === 0 ? `Start a streak: ${RUN} star days in a row earns a bonus.` : `${L.run} of ${RUN} star days in a row — ${RUN - L.run} more for a bonus.`;
+  let hold = '';
+  if (L.pending) {
+    const left = RUN - L.pending.checks;
+    hold = `<div class="hold">🔒 <b>${num(L.pending.amount)} bonus on hold</b><br>Locks in after ${left} more star day${left > 1 ? 's' : ''}. One day below 70% and it is gone.</div>`;
+  }
+  return `<h2>Streak</h2><div class="card streak"><div>${msg}</div><div class="dots">${dots}</div>
+    <div class="small mute">Days count once they are over${isToday ? ' — today is still in progress' : ''}.</div>${hold}</div>`;
+}
+
+function viewHist() {
+  const L = ledger(S.kid), t = today();
+  const wk = (() => { const d = parse(t); const back = (d.getDay() + 6) % 7; return addDays(t, -back); })();
+  const thisWeek = L.rows.filter(r => r.date >= wk);
+  const closed = L.rows.filter(r => r.date < t);
+  const last30 = closed.filter(r => r.date >= addDays(t, -30));
+  let h = `<h2>${S.kid} — this week</h2><div class="card"><div class="stats">
+      <div><b>${fmt(thisWeek.reduce((s, r) => s + r.net, 0))}</b><span class="small mute">points</span></div>
+      <div><b>${thisWeek.filter(r => r.star && r.date < t).length}</b><span class="small mute">star days</span></div>
+      <div><b>${last30.length ? Math.round(100 * last30.filter(r => r.star).length / last30.length) : 0}%</b><span class="small mute">star days, 30 d</span></div>
+    </div></div>`;
+  h += weakSpots(last30);
+  h += `<h2>Day by day</h2><div class="card sec">`;
+  const rows = [...L.rows].reverse().slice(0, 60);
+  if (!rows.length) h += '<div class="row mute">Nothing marked yet.</div>';
+  for (const r of rows) {
+    const p = Math.round(r.pct * 100);
+    const tag = r.date >= t ? '<span class="chip">In progress</span>' : r.star ? '<span class="chip star">⭐ Star</span>' : '<span class="chip bad">Below 70%</span>';
+    h += `<div class="hrow" data-open="${r.date}"><div class="dt">${nice(r.date).replace(',', '')}<small>${p}%</small></div><div class="p">${tag}</div><div class="v ${r.net < 0 ? 'minus' : ''}">${fmt(r.net)}</div></div>`;
+    for (const e of L.events[r.date] || []) {
+      h += `<div class="ev ${e.type}">${e.type === 'earned' ? '🔒 Bonus earned, on hold: ' + num(e.amount) : e.type === 'banked' ? '✅ Bonus locked in: +' + num(e.amount) : '❌ Bonus lost: ' + num(e.amount)}</div>`;
+    }
+  }
+  return h + '</div><p class="small mute" style="margin:0 4px">Tap a day to open and edit it.</p>';
+}
+
+function weakSpots(rows) {
+  if (rows.length < 3) return '';
+  const miss = {};
+  for (const r of rows) {
+    for (const it of ITEMS) if ((r.d.m || {})[it.id] === -1) miss[it.label] = (miss[it.label] || 0) + 1;
+    for (const p of PEN) { const n = (r.d.p || {})[p.id] || 0; if (n) miss[p.label] = (miss[p.label] || 0) + n; }
+  }
+  const top = Object.entries(miss).sort((a, b) => b[1] - a[1]).slice(0, 4);
+  if (!top.length) return `<h2>Watch out for</h2><div class="card">No misses in the last 30 days. 👏</div>`;
+  return `<h2>Watch out for (last 30 days)</h2><div class="card sec">` +
+    top.map(([l, n]) => `<div class="row"><div class="l">${esc(l)}</div><b class="minus">${n}×</b></div>`).join('') + '</div>';
+}
+
+function viewRew() {
+  const L = ledger(S.kid);
+  const list = S.rewards.filter(r => r.child === S.kid).sort((a, b) => b.id.localeCompare(a.id));
+  return `<h2>${S.kid} — points</h2><div class="card ledger">
+      <div><span>Points from days</span><b>${fmt(L.dayPts)}</b></div>
+      <div><span>Bonuses locked in</span><b class="plus">${fmt(L.banked)}</b></div>
+      <div><span>Rewards given</span><b class="minus">${L.redeemed ? fmt(-L.redeemed) : '0'}</b></div>
+      <div class="tot"><span>Balance</span><span>${num(L.balance)}</span></div>
+      ${L.pending ? `<div class="hold">🔒 ${num(L.pending.amount)} bonus on hold — not in the balance yet.</div>` : ''}
+    </div>
+    <h2>Give a reward</h2><div class="card">
+      <div class="small mute">Spends points from ${S.kid}'s balance.</div>
+      <div class="form"><input id="rwName" placeholder="Reward (e.g. movie night)" maxlength="60">
+        <input id="rwPts" type="number" inputmode="numeric" placeholder="Points" min="1">
+        <button class="btn" id="rwGo">Give reward</button></div>
+    </div>
+    <h2>Rewards given</h2><div class="card sec">${list.length ? list.map(r => `<div class="row"><div class="l">${esc(r.reward)}<div class="small mute">${nice(r.date)} · by ${esc(r.by || '')}</div></div>
+      <b class="minus">−${num(r.points)}</b><button class="ck x" data-unredeem="${r.id}" title="Undo">↺</button></div>`).join('') : '<div class="row mute">None yet.</div>'}</div>`;
+}
+
+function viewRules() {
+  const school = ITEMS.length, holiday = ITEMS.filter(i => !i.school).length;
+  return `<div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:18px">⭐ Star Points — the rules</b>
+      <button class="btn ghost noprint" onclick="window.print()" style="padding:8px 12px;font-size:13px">Print</button></div>
+    <h2 style="margin-left:0">Where you earn</h2>
+    <table><tr><th>Every day</th><th style="text-align:right">Done</th><th style="text-align:right">Not done</th></tr>
+    ${SECS.map(sec => `<tr><td colspan="3" style="font-weight:700;background:#faf8f3">${sec}</td></tr>` +
+      ITEMS.filter(i => i.sec === sec).map(i => `<tr><td>${i.label}${i.school ? ' <span class="mute small">(school days)</span>' : ''}</td><td class="pts plus">+${YES}</td><td class="pts minus">−${Math.abs(NO)}</td></tr>`).join('')).join('')}
+    </table>
+    <h2 style="margin-left:0">Be alert — red alerts</h2>
+    <table>${PEN.map(p => `<tr><td>${p.label}</td><td class="pts minus">${fmt(p.pts)} each time</td></tr>`).join('')}</table>
+    <h2 style="margin-left:0">Star days &amp; bonus</h2>
+    <ol class="rules">
+      <li>A perfect day is <b>${num(school * YES)}</b> points on a school day, <b>${num(holiday * YES)}</b> on a holiday.</li>
+      <li>Score <b>70% or more</b> of the perfect day = <b>⭐ Star day</b>. (One slip is fine; two slips, or a complaint, is not.)</li>
+      <li><b>3 star days in a row</b> = bonus of <b>50%</b> of those 3 days' points. 🔒 It goes <b>on hold</b>.</li>
+      <li>Keep the <b>next 3 days</b> as star days and the bonus is <b>locked in</b> for good.</li>
+      <li>A day below 70% while a bonus is on hold — the <b>whole bonus is lost</b> and the streak starts again.</li>
+      <li>Points can be spent on rewards that Papa and Mummy agree on.</li>
+    </ol>
+    <p class="small mute" style="margin-top:10px">Meals, behaviour, respect, attitude, talking properly with parents and honesty — these matter most.</p>
+  </div>`;
+}
+
+/* ================= actions ================= */
+async function send(req, onOk) {
+  S.pending++; render();
+  try {
+    const r = await call(req);
+    if (r && r.auth) return logout(true);
+    if (!r || !r.ok) throw new Error((r && r.error) || 'Could not save');
+    onOk && onOk(r);
+  } catch (e) { toast('⚠️ ' + (e.message || e) + ' — reloading'); await load(); }
+  finally { S.pending--; render(); }
+}
+function dayOp(op) {
+  const k = key(S.date, S.kid);
+  S.days[k] = applyOp(JSON.parse(JSON.stringify(S.days[k] || {})), op);   // instant on screen
+  const date = S.date, child = S.kid;
+  send({ action: 'day', date, child, op }, r => { S.days[key(r.date, r.child)] = r.d; });
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('button,[data-open]'); if (!b) return;
+  const ds = b.dataset;
+  if (ds.tab) { S.tab = ds.tab; if (ds.tab === 'day') S.date = S.date || today(); render(); scrollTo(0, 0); }
+  else if (ds.kid) { S.kid = localStorage.sp_kid = ds.kid; render(); }
+  else if (ds.go) { const n = addDays(S.date, +ds.go); if (n <= today()) { S.date = n; render(); } }
+  else if (ds.item) { const cur = ((S.days[key(S.date, S.kid)] || {}).m || {})[ds.item]; const v = ds.v === 'na' ? 'na' : +ds.v; dayOp({ type: 'mark', item: ds.item, value: cur === v ? null : v }); }
+  else if (ds.pen) dayOp({ type: 'pen', key: ds.pen, delta: +ds.d });
+  else if (ds.school !== undefined) dayOp({ type: 'school', value: ds.school === '1' });
+  else if (ds.open) { S.date = ds.open; S.tab = 'day'; render(); scrollTo(0, 0); }
+  else if (ds.unredeem) { if (confirm('Undo this reward? The points go back.')) send({ action: 'unredeem', id: ds.unredeem }, r => S.rewards = r.rewards); }
+  else if (b.id === 'rwGo') {
+    const reward = $('#rwName').value.trim(), points = Math.round(+$('#rwPts').value);
+    if (!reward || !(points > 0)) return toast('Enter the reward and points');
+    if (points > ledger(S.kid).balance && !confirm(`${S.kid} has only ${num(ledger(S.kid).balance)} points. Give anyway?`)) return;
+    send({ action: 'redeem', child: S.kid, reward, points, date: today() }, r => { S.rewards = r.rewards; toast('🎁 Reward recorded'); });
+  }
+  else if (b.id === 'logout') { if (confirm('Log out?')) logout(); }
+});
+
+/* ================= login / load ================= */
+async function doLogin() {
+  const mobile = $('#mobile').value;
+  $('#loginErr').textContent = ''; $('#loginBtn').textContent = 'Checking…';
+  try {
+    const r = await call({ action: 'login', mobile });
+    if (!r.ok) { $('#loginErr').textContent = r.error; return; }
+    S.token = localStorage.sp_token = r.token; S.name = localStorage.sp_name = r.name;
+    await start();
+  } catch (e) { $('#loginErr').textContent = 'Could not connect. Try again.'; }
+  finally { $('#loginBtn').textContent = 'Log in'; }
+}
+$('#loginBtn').onclick = doLogin;
+$('#mobile').onkeydown = e => { if (e.key === 'Enter') doLogin(); };
+
+function logout(expired) {
+  if (!expired) call({ action: 'logout' });
+  S.token = ''; localStorage.removeItem('sp_token');
+  $('#app').classList.add('hidden'); $('#login').classList.remove('hidden');
+  if (expired) $('#loginErr').textContent = 'Please log in again.';
+}
+async function load() {
+  const r = await call({ action: 'load' });
+  if (r.auth) { logout(true); return false; }
+  if (!r.ok) throw new Error(r.error);
+  S.days = {}; for (const x of r.days) S.days[key(x.date, x.child)] = x.d;
+  S.rewards = r.rewards || [];
+  if (r.kids && r.kids.length) KIDS = r.kids;
+  if (!KIDS.some(k => k.id === S.kid)) S.kid = KIDS[0].id;
+  return true;
+}
+async function start() {
+  $('#login').classList.add('hidden');
+  $('#app').classList.remove('hidden');
+  $('#view').innerHTML = '<div class="card mute">Loading…</div>';
+  try { if (await load()) render(); }
+  catch (e) { $('#view').innerHTML = `<div class="card">Could not load. <button class="btn ghost" onclick="start()">Retry</button></div>`; }
+}
+/* pick up the other parent's changes when the app is reopened */
+document.addEventListener('visibilitychange', () => { if (!document.hidden && S.token && !S.pending) { S.date = S.date > today() ? today() : S.date; load().then(ok => ok && render()).catch(() => {}); } });
+
+if (S.token) start(); else $('#login').classList.remove('hidden');
+</script>
 </body>
 </html>
