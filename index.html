@@ -109,6 +109,11 @@ nav button.on{color:var(--ink);background:#f1eee7}
 #toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:.25s;pointer-events:none;max-width:90%}
 #toast.show{opacity:1}
 .sync{font-size:12px;color:var(--mute)}
+.ro [data-item],.ro [data-pen],.ro [data-school],.ro [data-unredeem]{pointer-events:none}
+.ro .ck:not(.on){opacity:.35}
+.ro .step button{opacity:.3}
+.ro .rwcard,.ro [data-unredeem]{display:none!important}
+.ro .datebar button{pointer-events:auto}
 @media print{
   body{background:#fff} nav,.top,.kids,.noprint{display:none!important}
   .card{border:0;padding:0} .wrap{padding:0}
@@ -190,7 +195,7 @@ const nice = s => parse(s).toLocaleDateString('en-IN', { weekday: 'short', day: 
 const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2200); };
 
 /* ================= state ================= */
-const S = { token: localStorage.sp_token || '', name: localStorage.sp_name || '', days: {}, rewards: [], kid: localStorage.sp_kid || '', date: today(), tab: 'day', pending: 0 };
+const S = { token: localStorage.sp_token || '', name: localStorage.sp_name || '', role: localStorage.sp_role || 'edit', days: {}, rewards: [], kid: localStorage.sp_kid || '', date: today(), tab: 'day', pending: 0 };
 const key = (date, kid) => date + '|' + kid;
 
 /* ================= backend ================= */
@@ -213,7 +218,7 @@ function applyOp(d, op) {             // identical to applyOp_ in Code.gs
 function mock(req) {
   const db = JSON.parse(localStorage.sp_mock || '{"days":{},"rewards":[]}');
   const save = () => localStorage.sp_mock = JSON.stringify(db);
-  if (req.action === 'login') { const m = String(req.mobile).replace(/\D/g, '').slice(-10); return m.length === 10 ? { ok: true, token: 'local-' + m, name: 'Test parent' } : { ok: false, error: 'This number is not registered.' }; }
+  if (req.action === 'login') { const m = String(req.mobile).replace(/\D/g, '').slice(-10); return m.length === 10 ? { ok: true, token: 'local-' + m, name: m === '1111111111' ? 'Viewer' : 'Test parent', role: m === '1111111111' ? 'view' : 'edit' } : { ok: false, error: 'This number is not registered.' }; }
   if (!String(req.token).startsWith('local-')) return { ok: false, auth: true, error: 'Please log in again.' };
   if (req.action === 'load') return { ok: true, days: Object.entries(db.days).map(([k, d]) => ({ date: k.split('|')[0], child: k.split('|')[1], d })), rewards: db.rewards, kids: [{ id: 'Child A', color: '#2563eb' }, { id: 'Child B', color: '#c026d3' }] };
   if (req.action === 'day') { const k = key(req.date, req.child); db.days[k] = applyOp(db.days[k] || {}, req.op); save(); return { ok: true, date: req.date, child: req.child, d: db.days[k] }; }
@@ -277,7 +282,8 @@ function ledger(kid) {
 /* ================= views ================= */
 function render() {
   $('#hello').textContent = 'Hi ' + S.name;
-  $('#sync').textContent = S.pending ? 'Saving…' : (LIVE ? 'Saved' : 'Test mode — data stays on this device');
+  $('#sync').textContent = S.role === 'view' ? '👀 View only · updates every 30 sec' : S.pending ? 'Saving…' : (LIVE ? 'Saved' : 'Test mode — data stays on this device');
+  $('#app').classList.toggle('ro', S.role === 'view');
   const kc = KIDS.find(k => k.id === S.kid).color;
   document.documentElement.style.setProperty('--kid', kc);
   $('#kids').innerHTML = KIDS.map(k => {
@@ -391,7 +397,7 @@ function viewRew() {
       <div class="tot"><span>Balance</span><span>${num(L.balance)}</span></div>
       ${L.pending ? `<div class="hold">🔒 ${num(L.pending.amount)} bonus on hold — not in the balance yet.</div>` : ''}
     </div>
-    <h2>Give a reward</h2><div class="card">
+    <h2 class="rwcard">Give a reward</h2><div class="card rwcard">
       <div class="small mute">Spends points from ${S.kid}'s balance.</div>
       <div class="form"><input id="rwName" placeholder="Reward (e.g. movie night)" maxlength="60">
         <input id="rwPts" type="number" inputmode="numeric" placeholder="Points" min="1">
@@ -438,6 +444,7 @@ async function send(req, onOk) {
   finally { S.pending--; render(); }
 }
 function dayOp(op) {
+  if (S.role === 'view') return toast('View only — Papa adds the points');
   const k = key(S.date, S.kid);
   S.days[k] = applyOp(JSON.parse(JSON.stringify(S.days[k] || {})), op);   // instant on screen
   const date = S.date, child = S.kid;
@@ -455,6 +462,7 @@ document.addEventListener('click', e => {
   else if (ds.open) { S.date = ds.open; S.tab = 'day'; render(); scrollTo(0, 0); }
   else if (ds.unredeem) { if (confirm('Undo this reward? The points go back.')) send({ action: 'unredeem', id: ds.unredeem }, r => S.rewards = r.rewards); }
   else if (b.id === 'rwGo') {
+    if (S.role === 'view') return;
     const reward = $('#rwName').value.trim(), points = Math.round(+$('#rwPts').value);
     if (!reward || !(points > 0)) return toast('Enter the reward and points');
     if (points > ledger(S.kid).balance && !confirm(`${S.kid} has only ${num(ledger(S.kid).balance)} points. Give anyway?`)) return;
@@ -470,7 +478,7 @@ async function doLogin() {
   try {
     const r = await call({ action: 'login', mobile });
     if (!r.ok) { $('#loginErr').textContent = r.error; return; }
-    S.token = localStorage.sp_token = r.token; S.name = localStorage.sp_name = r.name;
+    S.token = localStorage.sp_token = r.token; S.name = localStorage.sp_name = r.name; S.role = localStorage.sp_role = r.role || 'edit';
     await start();
   } catch (e) { $('#loginErr').textContent = 'Could not connect. Try again.'; }
   finally { $('#loginBtn').textContent = 'Log in'; }
@@ -490,6 +498,7 @@ async function load() {
   if (!r.ok) throw new Error(r.error);
   S.days = {}; for (const x of r.days) S.days[key(x.date, x.child)] = x.d;
   S.rewards = r.rewards || [];
+  if (r.role) S.role = localStorage.sp_role = r.role;
   if (r.kids && r.kids.length) KIDS = r.kids;
   if (!KIDS.some(k => k.id === S.kid)) S.kid = KIDS[0].id;
   return true;
@@ -502,6 +511,7 @@ async function start() {
   catch (e) { $('#view').innerHTML = `<div class="card">Could not load. <button class="btn ghost" onclick="start()">Retry</button></div>`; }
 }
 /* pick up the other parent's changes when the app is reopened */
+setInterval(() => { const a = document.activeElement; if (S.token && !S.pending && !document.hidden && !(a && a.tagName === 'INPUT')) load().then(ok => ok && render()).catch(() => {}); }, 30000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && S.token && !S.pending) { S.date = S.date > today() ? today() : S.date; load().then(ok => ok && render()).catch(() => {}); } });
 
 if (S.token) start(); else $('#login').classList.remove('hidden');
